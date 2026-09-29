@@ -17,7 +17,7 @@
                 "world.opensemantic.base",
                 "world.opensemantic.characteristics.quantitative"
             ],
-            "baseURL": "https://raw.githubusercontent.com/OpenSemanticWorld-Packages/world.opensemantic.lab/main/base/",
+            "baseURL": "https://raw.githubusercontent.com/OpenSemanticWorld-Packages/world.opensemantic.lab/nts-deployment/base/",
             "pages": [
                 {
                     "name": "OSWd09a59874187410180d12004239898cd",
