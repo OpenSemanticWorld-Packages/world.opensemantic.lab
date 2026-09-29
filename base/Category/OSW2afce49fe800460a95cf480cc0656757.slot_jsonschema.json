@@ -5,6 +5,14 @@
                 "@id": "Property:HasCasNumber",
                 "@type": "xsd:string"
             },
+            "chemspider_id": {
+                "@id": "Property:HasChemSpiderId",
+                "@type": "xsd:string"
+            },
+            "comptox_dtxsid": {
+                "@id": "Property:HasComptoxDtxsid",
+                "@type": "xsd:string"
+            },
             "inchi_id": {
                 "@id": "Property:HasInchiId",
                 "@type": "xsd:string"
@@ -17,8 +25,20 @@
                 "@id": "Property:HasIupacName",
                 "@type": "xsd:string"
             },
+            "logd_ph55": {
+                "@id": "Property:HasLogDpH55",
+                "@type": "xsd:float"
+            },
+            "logd_ph74": {
+                "@id": "Property:HasLogDpH74",
+                "@type": "xsd:float"
+            },
             "molecular_weight": {
                 "@id": "Property:HasMolecularWeight",
+                "@type": "xsd:float"
+            },
+            "monoisotopic_mass": {
+                "@id": "Property:HasMonoisotopicMass",
                 "@type": "xsd:float"
             },
             "pubchem_cid": {
@@ -58,14 +78,38 @@
     },
     "data_source_maps": [
         {
-            "id": "pubchem.ncbi.nlm.nih.gov",
-            "source": "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/{{pubchem_cid}}/JSON",
-            "label": "PubChem",
+            "csrf": true,
+            "format": "json",
+            "id": "chemspider.rsc.org",
+            "source": "/w/rest.php/apigateway/v1/ucsearch?path=/substances/complete",
+            "label": "Load data (ChemSpider + CompTox)",
             "required": [
-                "pubchem_cid"
+                "chemspider_id"
             ],
             "object_map": {
-                "cas_numbers": "$..[?(@.TOCHeading=='CAS')].Information..Value.StringWithMarkup..String"
+                "cas_numbers": "$.cas_numbers",
+                "completion_status": {
+                    "date": "$.date",
+                    "message": "$.message",
+                    "source": "$.source"
+                },
+                "comptox_dtxsid": "$.comptox_dtxsid",
+                "inchi": "$.inchi",
+                "iupac_name": "$.iupac_name",
+                "label": "$.label",
+                "logd_experimental": "$.logd_experimental",
+                "logd_ph55": "$.logd_ph55",
+                "logd_ph74": "$.logd_ph74",
+                "molecular_weight": "$.molecular_weight",
+                "monoisotopic_mass": "$.monoisotopic_mass",
+                "pubchem_cid": "$.pubchem_cid",
+                "pubchem_sid": "$.pubchem_sid",
+                "smiles_notation": "$.smiles_notation",
+                "sum_formula": "$.sum_formula",
+                "uuid": "$.uuid"
+            },
+            "request_object_map": {
+                "chemspider_id": "$.chemspider_id"
             }
         }
     ],
@@ -74,10 +118,18 @@
     ],
     "defaultProperties": [
         "cas_numbers",
-        "pubchem_cid",
+        "chemspider_id",
+        "comptox_dtxsid",
+        "completion_status",
         "iupac_name",
-        "sum_formula",
-        "molecular_weight"
+        "logd_ph55",
+        "logd_ph74",
+        "logd_experimental",
+        "molecular_weight",
+        "monoisotopic_mass",
+        "pubchem_cid",
+        "smiles_notation",
+        "sum_formula"
     ],
     "properties": {
         "type": {
@@ -122,6 +174,95 @@
                 }
             }
         },
+        "chemspider_id": {
+            "description": "The ChemSpider record identifier (integer, stored as string).",
+            "eval_template": [
+                {
+                    "mode": "render",
+                    "type": "mustache-wikitext",
+                    "value": "[https://www.chemspider.com/Chemical-Structure.{{chemspider_id}}.html {{chemspider_id}}]"
+                }
+            ],
+            "title": "ChemSpider ID",
+            "type": "string"
+        },
+        "completion_status": {
+            "defaultProperties": [
+                "message",
+                "date",
+                "source"
+            ],
+            "description": "Status returned by the ChemSpider completion backend. Populated automatically after you press \"Load data from ChemSpider\".",
+            "description*": {
+                "de": "Statusmeldung des ChemSpider-Backends. Wird nach dem Klick auf \"Load data from ChemSpider\" automatisch befüllt."
+            },
+            "eval_template": {
+                "mode": "render",
+                "type": "mustache-wikitext",
+                "value": "{{completion_status.message}}{{#completion_status.source}} (Source: {{completion_status.source}}, {{completion_status.date}}){{/completion_status.source}}"
+            },
+            "properties": {
+                "date": {
+                    "description": "Timestamp (UTC, ISO 8601) of the backend run. Populated automatically; typed values are overwritten on the next run.",
+                    "description*": {
+                        "de": "Zeitstempel (UTC, ISO 8601) des Backend-Laufs. Wird automatisch befüllt; eingegebene Werte werden beim nächsten Lauf überschrieben."
+                    },
+                    "propertyOrder": 1002,
+                    "title": "Executed at (UTC)",
+                    "title*": {
+                        "de": "Ausgeführt am (UTC)"
+                    },
+                    "type": "string"
+                },
+                "message": {
+                    "description": "Human-readable notice from the backend (loaded compound or error detail). Populated automatically after each completion; any value typed here is overwritten on the next run.",
+                    "description*": {
+                        "de": "Lesbarer Hinweis vom Backend (geladene Verbindung oder Fehlerdetail). Wird nach jeder Vervollständigung automatisch befüllt; eingegebene Werte werden beim nächsten Lauf überschrieben."
+                    },
+                    "title": "Status message",
+                    "title*": {
+                        "de": "Statusmeldung"
+                    },
+                    "type": "string"
+                },
+                "source": {
+                    "description": "Data source that produced this result. Populated automatically; typed values are overwritten on the next run.",
+                    "description*": {
+                        "de": "Datenquelle, die dieses Ergebnis erzeugt hat. Wird automatisch befüllt; eingegebene Werte werden beim nächsten Lauf überschrieben."
+                    },
+                    "propertyOrder": 1003,
+                    "title": "Data source",
+                    "title*": {
+                        "de": "Datenquelle"
+                    },
+                    "type": "string"
+                }
+            },
+            "propertyOrder": 1001,
+            "title": "Completion status",
+            "title*": {
+                "de": "Vervollständigungsstatus"
+            },
+            "type": "object"
+        },
+        "comptox_dtxsid": {
+            "description": "The DSSTox substance identifier (DTXSID) assigned by the U.S. EPA CompTox Chemicals Dashboard.",
+            "description*": {
+                "de": "Der DSSTox-Substanzidentifikator (DTXSID) des U.S. EPA CompTox Chemicals Dashboard."
+            },
+            "eval_template": [
+                {
+                    "mode": "render",
+                    "type": "mustache-wikitext",
+                    "value": "[https://comptox.epa.gov/dashboard/chemical/details/{{comptox_dtxsid}} {{comptox_dtxsid}}]"
+                }
+            ],
+            "title": "CompTox DTXSID",
+            "title*": {
+                "de": "CompTox DTXSID"
+            },
+            "type": "string"
+        },
         "iupac_name": {
             "type": "string",
             "title": "Preferred IUPAC name",
@@ -132,6 +273,70 @@
             "description*": {
                 "de": "Der IUPAC-Name (International Union of Pure and Applied Chemistry) ist der systematische Name einer chemischen Substanz, wie er durch die IUPAC-Nomenklatur-Regeln definiert ist."
             }
+        },
+        "logd_experimental": {
+            "description": "Experimental partition/distribution coefficients from CompTox.",
+            "format": "table",
+            "items": {
+                "defaultProperties": [
+                    "name",
+                    "value",
+                    "unit",
+                    "source"
+                ],
+                "properties": {
+                    "name": {
+                        "title": "Property",
+                        "type": "string"
+                    },
+                    "source": {
+                        "title": "Source",
+                        "type": "string"
+                    },
+                    "unit": {
+                        "title": "Unit",
+                        "type": "string"
+                    },
+                    "uuid": {
+                        "format": "uuid",
+                        "options": {
+                            "hidden": true
+                        },
+                        "type": "string"
+                    },
+                    "value": {
+                        "title": "Value",
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "uuid",
+                    "name",
+                    "value"
+                ],
+                "type": "object"
+            },
+            "title": "Experimental logD / logP",
+            "title*": {
+                "de": "Experimentelle logD / logP"
+            },
+            "type": "array"
+        },
+        "logd_ph55": {
+            "description": "OPERA-predicted distribution coefficient logD at pH 5.5 (unitless, log10).",
+            "title": "LogD (pH 5.5) / Log10",
+            "title*": {
+                "de": "LogD (pH 5,5) / Log10"
+            },
+            "type": "number"
+        },
+        "logd_ph74": {
+            "description": "OPERA-predicted distribution coefficient logD at pH 7.4 (unitless, log10).",
+            "title": "LogD (pH 7.4) / Log10",
+            "title*": {
+                "de": "LogD (pH 7,4) / Log10"
+            },
+            "type": "number"
         },
         "pubchem_sid": {
             "type": "string",
@@ -230,6 +435,17 @@
             "description": "The molecular weight is the mass of a molecule, measured in atomic mass units (amu).",
             "description*": {
                 "de": "Das Molekulargewicht ist die Masse eines Moleküls, gemessen in Atommasseeinheiten (u)."
+            },
+            "type": "number"
+        },
+        "monoisotopic_mass": {
+            "description": "Mass calculated from the most abundant isotope of each element (Da).",
+            "description*": {
+                "de": "Masse berechnet aus dem häufigsten Isotop jedes Elements (Da)."
+            },
+            "title": "Monoisotopic mass / Da",
+            "title*": {
+                "de": "Monoisotopische Masse / Da"
             },
             "type": "number"
         }
